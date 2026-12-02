@@ -16,61 +16,92 @@ To write a PYTHON program for socket for HTTP for web page upload and download
 6.Stop the program
 <BR>
 ## Program
+# client.py
 ```python
+
 import socket
 import webbrowser
 import os
 
-def send_request(host, port, request):
+s = socket.socket()
+s.connect(("localhost", 1234))
 
-    with socket.create_connection((host, port)) as s:
+request = "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+s.sendall(request.encode())
 
-        s.sendall(request.encode())
+data = b""
 
-        response = b""
+while True:
+    part = s.recv(4096)
 
-        while True:
+    if not part:
+        break
 
-            data = s.recv(4096)
+    data += part
 
-            if not data:
-                break
+# Remove HTTP headers
+webpage = data.split(b"\r\n\r\n", 1)[1]
 
-            response += data
+# Save downloaded webpage
+filename = "download.html"
 
-    return response.decode(errors="ignore")
+with open(filename, "wb") as f:
+    f.write(webpage)
 
-def download_and_open(host, port):
+print("Webpage downloaded successfully!")
+print("Saved as download.html")
 
-    request = f"GET / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"
+# Open webpage automatically
+filepath = os.path.abspath(filename)
+webbrowser.open("file://" + filepath)
 
-    response = send_request(host, port, request)
+print("Webpage opened in browser!")
 
-    html = response.split("\r\n\r\n", 1)[1]
+s.close()
 
-    filename = "page.html"
+```
+# server.py
+```python
 
-    with open(filename, "w", encoding="utf-8") as f:
-        f.write(html)
+import socket
 
-    print("HTML page saved.")
+s = socket.socket()
+s.bind(("localhost", 1234))
 
-    path = os.path.abspath(filename)
+s.listen(1)
 
-    webbrowser.open("file://" + path)
+print("Server is waiting for client...")
 
-    print("Opened in browser.")
+conn, addr = s.accept()
+print("Client connected:", addr)
 
-if __name__ == "__main__":
+request = conn.recv(1024).decode()
+print("Request:", request)
 
-    host = "example.com"
-    port = 80
+with open("index.html", "rb") as f:
+    webpage = f.read()
 
-    download_and_open(host, port)
+response = (
+    b"HTTP/1.1 200 OK\r\n"
+    b"Content-Type: text/html\r\n"
+    + b"Content-Length: " + str(len(webpage)).encode()
+    + b"\r\nConnection: close\r\n\r\n"
+    + webpage
+)
+
+conn.sendall(response)
+
+print("Webpage sent successfully!")
+
+conn.close()
+s.close()
+
 ```
 ## OUTPUT
-<img width="1150" height="195" alt="image" src="https://github.com/user-attachments/assets/14d980cd-904b-4587-99e0-355ac6b57e50" />
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/bde6bb41-ec93-431a-b1b0-c7168ba12f94" />
+
+<img width="1479" height="400" alt="{C30B06EB-46D3-487A-80D4-CED6E6F5B5C4}" src="https://github.com/user-attachments/assets/a0615126-e918-425f-b744-1880b55b0827" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/0b3e3d5a-0659-4f35-adbb-c49169c8c207" />
+
 
 ## Result
 Thus the socket for HTTP for web page upload and download created and Executed
